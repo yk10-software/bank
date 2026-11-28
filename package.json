@@ -1,0 +1,10 @@
+{
+  "name": "shakhashero-site",
+  "private": true,
+  "scripts": {
+    "test": "node --test bot/test/*.test.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.9"
+  }
+}

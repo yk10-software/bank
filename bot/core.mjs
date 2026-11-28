@@ -1,11 +1,17 @@
 /**
- * Shakhashero rates worker (Cloudflare Workers + KV)
+ * Shakhashero rate-board bot: platform-independent core.
  *
- * Staff set the rate board from a Telegram bot; the website reads it at GET /rates.
+ * Staff set the rate board from a Telegram bot; the website reads it from /api/rates.
+ * The Netlify functions in netlify/functions/ wrap this with Netlify Blobs storage.
  *
- * Secrets (wrangler secret put):  TELEGRAM_TOKEN, TELEGRAM_SECRET
- * Vars (wrangler.toml):           ALLOWED_IDS, BOARD, ALLOWED_ORIGINS
- * KV binding:                     RATES   (keys: "rates", "log")
+ * env = {
+ *   RATES: { get(key) -> string|null, put(key, string) },   storage
+ *   TELEGRAM_TOKEN, TELEGRAM_SECRET,                          secrets
+ *   ADMIN_IDS,        Telegram ids of managers (comma separated); they can add staff
+ *   BOARD,            currencies on the board, in order
+ *   ALLOWED_ORIGINS,  sites allowed to read /api/rates from another domain
+ * }
+ * Storage keys: "rates", "log", "staff".
  */
 
 const TZ = "Asia/Damascus";
@@ -53,10 +59,22 @@ async function readJSON(env, key, fallback) {
 }
 
 /* ------------------------------------------------------------------ */
+/* People                                                              */
+/* ------------------------------------------------------------------ */
+
+const isAdmin = (env, id) => list(env.ADMIN_IDS).indexOf(String(id)) >= 0;
+
+export async function isAllowed(env, id) {
+  if (isAdmin(env, id)) return true;
+  const staff = await readJSON(env, "staff", {});
+  return Object.prototype.hasOwnProperty.call(staff, String(id));
+}
+
+/* ------------------------------------------------------------------ */
 /* Board                                                               */
 /* ------------------------------------------------------------------ */
 
-/** The public board, in BOARD order. change = % move since the day's first price. */
+/** The public board, in BOARD order. change = % move since the previous day's last price. */
 export async function buildBoard(env) {
   const rates = await readJSON(env, "rates", {});
   let latest = 0;
@@ -78,13 +96,21 @@ export async function buildBoard(env) {
 export const HELP = [
   "أوامر شاشة الأسعار:",
   "",
-  "الأسعار  ← عرض الشاشة الحالية",
   "USD 154 154.5  ← سعر الشراء ثم المبيع",
+  "الأسعار  ← عرض الشاشة الحالية",
   "السجل  ← آخر التعديلات ومن قام بها",
   "رقمي  ← رقم حسابك على تلغرام",
   "",
   "تُقبل الأرقام العربية والإنكليزية، وبالليرة الجديدة أو القديمة (15400 تُسجَّل 154.00).",
   "إذا تغيّر السعر أكثر من 25% أضف كلمة «تأكيد» في آخر الرسالة.",
+].join("\n");
+
+export const ADMIN_HELP = [
+  "",
+  "أوامر المدير:",
+  "إضافة 123456789 سامي  ← إضافة موظف (الرقم من أمر «رقمي»)",
+  "إزالة 123456789  ← إزالة موظف",
+  "الموظفين  ← قائمة الموظفين",
 ].join("\n");
 
 function boardText(b, env) {
@@ -119,11 +145,43 @@ export function toNewPounds(value, reference) {
   return value >= 1000 ? round(value / 100) : round(value);
 }
 
+async function adminCommand(t, env) {
+  const add = t.match(/^(?:إضافة|اضافة|\/add)\s+(\d{3,15})\s*(.*)$/i);
+  if (add) {
+    const staff = await readJSON(env, "staff", {});
+    staff[add[1]] = add[2].trim() || add[1];
+    await env.RATES.put("staff", JSON.stringify(staff));
+    return "أُضيف " + staff[add[1]] + " (" + add[1] + "). يستطيع الآن إرسال الأسعار.";
+  }
+  const del = t.match(/^(?:إزالة|ازالة|حذف|\/remove)\s+(\d{3,15})$/i);
+  if (del) {
+    const staff = await readJSON(env, "staff", {});
+    if (!staff[del[1]]) return "الرقم " + del[1] + " ليس في قائمة الموظفين.";
+    const name = staff[del[1]];
+    delete staff[del[1]];
+    await env.RATES.put("staff", JSON.stringify(staff));
+    return "أُزيل " + name + ". لم يعد يستطيع تعديل الأسعار.";
+  }
+  if (t === "الموظفين" || /^\/staff$/i.test(t)) {
+    const staff = await readJSON(env, "staff", {});
+    const ids = Object.keys(staff);
+    if (!ids.length) return "لا يوجد موظفون بعد. أضف موظفاً بـ: إضافة 123456789 الاسم";
+    return "الموظفون:\n" + ids.map((id) => staff[id] + "  " + id).join("\n");
+  }
+  return null;
+}
+
 export async function handleCommand(text, env, who = { id: "", name: "" }) {
   const t = toLatin(String(text || "").trim()).replace(/@\w+/, "").trim();
   const lower = t.toLowerCase();
+  const admin = isAdmin(env, who.id);
 
-  if (/^\/(start|help)$/.test(lower) || t === "مساعدة") return HELP;
+  if (/^\/(start|help)$/.test(lower) || t === "مساعدة") return HELP + (admin ? ADMIN_HELP : "");
+
+  if (admin) {
+    const r = await adminCommand(t, env);
+    if (r) return r;
+  }
 
   if (/^\/(prices|rates)$/.test(lower) || t === "الأسعار" || t === "الاسعار") {
     return boardText(await buildBoard(env), env);
@@ -154,33 +212,41 @@ export async function handleCommand(text, env, who = { id: "", name: "" }) {
 
     const now = new Date();
     const sameDay = cur && damascusDay(new Date(cur.at)) === damascusDay(now);
-    rates[set.code] = { buy, sell, at: now.toISOString(), by: who.name || who.id, dayOpen: sameDay ? cur.dayOpen : (cur ? cur.buy : buy) };
+    const by = who.name || who.id;
+    rates[set.code] = { buy, sell, at: now.toISOString(), by, dayOpen: sameDay ? cur.dayOpen : (cur ? cur.buy : buy) };
     await env.RATES.put("rates", JSON.stringify(rates));
 
     const log = await readJSON(env, "log", []);
-    log.unshift({ at: now.toISOString(), code: set.code, buy, sell, by: who.name || who.id, id: who.id });
+    log.unshift({ at: now.toISOString(), code: set.code, buy, sell, by, id: who.id });
     await env.RATES.put("log", JSON.stringify(log.slice(0, LOG_SIZE)));
 
     return "سُجّل " + set.code + ": شراء " + fmt(buy) + "، مبيع " + fmt(sell) + "\n" +
       "(بالقديمة: " + fmt0(buy * 100) + " / " + fmt0(sell * 100) + ")\nيظهر على الموقع خلال دقيقتين.";
   }
 
-  return "لم أفهم الرسالة.\n\n" + HELP;
+  return "لم أفهم الرسالة.\n\n" + HELP + (admin ? ADMIN_HELP : "");
 }
 
 /* ------------------------------------------------------------------ */
-/* Telegram                                                            */
+/* Telegram webhook                                                    */
 /* ------------------------------------------------------------------ */
 
+// A failed reply must not fail the webhook: Telegram would resend the update and the
+// same price would be applied and logged twice.
 async function sendTelegram(env, chatId, text) {
-  await fetch("https://api.telegram.org/bot" + env.TELEGRAM_TOKEN + "/sendMessage", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text }),
-  });
+  try {
+    await fetch("https://api.telegram.org/bot" + env.TELEGRAM_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text }),
+    });
+  } catch (e) {
+    console.error("telegram reply failed:", e.message);
+  }
 }
 
 export async function handleTelegram(request, env) {
+  if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!env.TELEGRAM_SECRET || request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.TELEGRAM_SECRET) {
     return new Response("forbidden", { status: 403 });
   }
@@ -197,7 +263,7 @@ export async function handleTelegram(request, env) {
     await sendTelegram(env, msg.chat.id, "رقمك على تلغرام: " + who.id + "\nأعطه للإدارة لإضافتك.");
     return new Response("ok");
   }
-  if (list(env.ALLOWED_IDS).indexOf(who.id) < 0) {
+  if (!(await isAllowed(env, who.id))) {
     await sendTelegram(env, msg.chat.id, "هذا البوت مخصص لموظفي شخاشيرو. أرسل «رقمي» واطلب من الإدارة إضافتك.");
     return new Response("ok");
   }
@@ -206,34 +272,31 @@ export async function handleTelegram(request, env) {
 }
 
 /* ------------------------------------------------------------------ */
-/* HTTP                                                                */
+/* Public rates endpoint                                               */
 /* ------------------------------------------------------------------ */
 
-function cors(request, env) {
+export async function handleRates(request, env) {
   const origin = request.headers.get("Origin") || "";
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  const ok = !allowed.length || allowed.indexOf(origin) >= 0;
-  return ok && origin ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {};
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "public, max-age=60",
+  };
+  if (origin && allowed.indexOf(origin) >= 0) { headers["Access-Control-Allow-Origin"] = origin; headers.Vary = "Origin"; }
+  return new Response(JSON.stringify(await buildBoard(env)), { headers });
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (request.method === "GET" && url.pathname === "/rates") {
-      return new Response(JSON.stringify(await buildBoard(env)), {
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, max-age=60",
-          ...cors(request, env),
-        },
-      });
-    }
-
-    if (request.method === "POST" && url.pathname === "/telegram") {
-      return handleTelegram(request, env);
-    }
-
-    return new Response("Not found", { status: 404 });
-  },
-};
+/** Build the env object from a key-value store and environment variables. */
+export function makeEnv(store, vars) {
+  return {
+    RATES: {
+      get: (k) => store.get(k),
+      put: (k, v) => store.set(k, v),
+    },
+    TELEGRAM_TOKEN: vars.TELEGRAM_TOKEN,
+    TELEGRAM_SECRET: vars.TELEGRAM_SECRET,
+    ADMIN_IDS: vars.ADMIN_IDS,
+    BOARD: vars.BOARD,
+    ALLOWED_ORIGINS: vars.ALLOWED_ORIGINS,
+  };
+}
