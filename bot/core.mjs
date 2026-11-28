@@ -221,7 +221,7 @@ export async function handleCommand(text, env, who = { id: "", name: "" }) {
     await env.RATES.put("log", JSON.stringify(log.slice(0, LOG_SIZE)));
 
     return "سُجّل " + set.code + ": شراء " + fmt(buy) + "، مبيع " + fmt(sell) + "\n" +
-      "(بالقديمة: " + fmt0(buy * 100) + " / " + fmt0(sell * 100) + ")\nيظهر على الموقع خلال دقيقتين.";
+      "(بالقديمة: " + fmt0(buy * 100) + " / " + fmt0(sell * 100) + ")\nيظهر على الموقع خلال دقيقة أو دقيقتين.";
   }
 
   return "لم أفهم الرسالة.\n\n" + HELP + (admin ? ADMIN_HELP : "");
@@ -281,6 +281,8 @@ export async function handleRates(request, env) {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "public, max-age=60",
+    // Netlify's CDN answers repeat requests for a minute without running the function (saves credits).
+    "Netlify-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=60",
   };
   if (origin && allowed.indexOf(origin) >= 0) { headers["Access-Control-Allow-Origin"] = origin; headers.Vary = "Origin"; }
   return new Response(JSON.stringify(await buildBoard(env)), { headers });

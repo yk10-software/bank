@@ -215,7 +215,7 @@
       .then(function () { clearTimeout(timer); });
   }
   loadLive();
-  setInterval(function () { if (!document.hidden) loadLive(); }, 120000);
+  setInterval(function () { if (!document.hidden) loadLive(); }, 300000);
 
   /* ---------- Tabs ---------- */
   $$("[data-tabs]").forEach(function (root) {
