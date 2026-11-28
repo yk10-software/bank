@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مجموعة شخاشيرو المالية | صرافة وحوالات</title>
+  <meta name="description" content="أسعار صرف العملات اليوم، استلام وإرسال الحوالات، وعناوين فروع مجموعة شخاشيرو المالية في سوريا.">
+  <meta name="theme-color" content="#0D1640">
+  <meta property="og:title" content="مجموعة شخاشيرو المالية">
+  <meta property="og:description" content="أسعار الصرف اليوم والحوالات من أقرب فرع.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ar_SY">
+  <meta property="og:image" content="assets/img/logo-lockup.png">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="preload" href="assets/fonts/alexandria-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/handjet-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FinancialService",
+    "name": "مجموعة شخاشيرو المالية",
+    "alternateName": "Shakhashero Financial Group",
+    "url": "https://shakhashero.sy",
+    "logo": "https://shakhashero.sy/assets/img/logo-lockup.png",
+    "areaServed": "SY"
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#top" aria-label="مجموعة شخاشيرو المالية، الصفحة الرئيسية">
+        <img src="assets/img/logo-marks.png" alt="مجموعة شخاشيرو المالية" width="456" height="142">
+      </a>
+      <nav class="nav" aria-label="القائمة الرئيسية">
+        <ul id="nav-list">
+          <li><a href="#rates">الأسعار</a></li>
+          <li><a href="#services">الخدمات</a></li>
+          <li><a href="#branches">الفروع</a></li>
+          <li><a href="#about">من نحن</a></li>
+          <li><a href="#faq">أسئلة شائعة</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-red header-cta" data-wa href="#">راسلنا على واتساب</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-list">
+        <span class="sr">القائمة</span>
+        <span class="menu-bars" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO: the rate board -->
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1>اعرف السعر قبل أن تصل إلى الفرع</h1>
+          <p class="lede">صرافة العملات، واستلام الحوالات وإرسالها، في فروع مجموعة شخاشيرو داخل سوريا. الأسعار هنا هي نفسها على شاشة الفرع، وتُحدَّث خلال يوم العمل.</p>
+          <div class="hero-actions">
+            <a class="btn btn-navy" href="#convert">احسب المبلغ</a>
+            <a class="btn btn-line" href="#branches">أقرب فرع إليك</a>
+          </div>
+          <p class="hero-meta" id="branch-count"></p>
+        </div>
+
+        <div class="board-wrap" id="rates">
+          <div class="board" role="region" aria-labelledby="board-title">
+            <div class="board-head">
+              <h2 id="board-title">شاشة الأسعار</h2>
+              <p class="board-time"><span class="dot" aria-hidden="true"></span><span id="updated">—</span></p>
+            </div>
+            <table class="rates">
+              <caption class="sr" id="unit-note"></caption>
+              <thead>
+                <tr>
+                  <th scope="col">العملة</th>
+                  <th scope="col">شراء</th>
+                  <th scope="col">مبيع</th>
+                </tr>
+              </thead>
+              <tbody id="rates-body"></tbody>
+            </table>
+            <p class="board-foot"><span id="unit-visible"></span><span class="demo-flag" id="demo-flag" hidden>أسعار تجريبية للمعاينة</span></p>
+          </div>
+
+          <form class="counter" id="convert" aria-labelledby="convert-title" onsubmit="return false">
+            <h2 id="convert-title" class="counter-title">احسب المبلغ</h2>
+            <div class="counter-row">
+              <label class="field">
+                <span>المبلغ</span>
+                <input id="amount" type="text" inputmode="decimal" autocomplete="off" value="100" aria-describedby="convert-note">
+              </label>
+              <label class="field">
+                <span>من</span>
+                <select id="from"></select>
+              </label>
+              <button class="swap" id="swap" type="button" aria-label="بدّل العملتين">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <label class="field">
+                <span>إلى</span>
+                <select id="to"></select>
+              </label>
+            </div>
+            <output class="result" id="result" for="amount from to" aria-live="polite">
+              <span class="result-num" id="result-num">0</span>
+              <span class="result-cur" id="result-cur"></span>
+            </output>
+            <p class="counter-note" id="convert-note"></p>
+            <a class="btn btn-red btn-block" id="wa-quote" href="#">ثبّت هذا السعر عبر واتساب</a>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICES -->
+    <section class="services" id="services" aria-labelledby="services-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="services-title">ماذا تريد أن تفعل اليوم؟</h2>
+          <p>اختر الخدمة لتعرف ما الذي تحضره معك، وكيف تتم المعاملة من البداية إلى النهاية.</p>
+        </div>
+
+        <div class="tabs" data-tabs>
+          <div class="tablist" role="tablist" aria-label="الخدمات">
+            <button role="tab" id="t-receive" aria-controls="p-receive" aria-selected="true">استلام حوالة</button>
+            <button role="tab" id="t-send" aria-controls="p-send" aria-selected="false" tabindex="-1">إرسال حوالة</button>
+            <button role="tab" id="t-exchange" aria-controls="p-exchange" aria-selected="false" tabindex="-1">تصريف العملات</button>
+            <button role="tab" id="t-business" aria-controls="p-business" aria-selected="false" tabindex="-1">للشركات والتجار</button>
+          </div>
+
+          <div class="panel" role="tabpanel" id="p-receive" aria-labelledby="t-receive">
+            <div class="slip">
+              <h3>ما الذي تحضره معك</h3>
+              <ul class="checks">
+                <li>هويتك الشخصية أو جواز سفرك ساري المفعول</li>
+                <li>رقم الحوالة كما وصلك من المرسل</li>
+                <li>اسم المرسل الكامل والبلد الذي أرسل منه</li>
+              </ul>
+            </div>
+            <ol class="steps">
+              <li><strong>تأكد من رقم الحوالة</strong><span>اطلب من المرسل الرقم واسمه كما كتبه عند الإرسال.</span></li>
+              <li><strong>زر أقرب فرع</strong><span>قدّم الهوية ورقم الحوالة لموظف الصندوق.</span></li>
+              <li><strong>استلم المبلغ</strong><span>بالعملة المتاحة حسب التعليمات النافذة، مع إيصال باسمك.</span></li>
+            </ol>
+          </div>
+
+          <div class="panel" role="tabpanel" id="p-send" aria-labelledby="t-send" hidden>
+            <div class="slip">
+              <h3>ما الذي تحضره معك</h3>
+              <ul class="checks">
+                <li>هويتك الشخصية سارية المفعول</li>
+                <li>اسم المستلم الكامل كما في هويته</li>
+                <li>مدينة المستلم ورقم هاتفه</li>
+                <li>المبلغ الذي تريد إرساله</li>
+              </ul>
+            </div>
+            <ol class="steps">
+              <li><strong>زر أي فرع</strong><span>وأخبر الموظف بالمبلغ ومدينة المستلم.</span></li>
+              <li><strong>ادفع واستلم الإيصال</strong><span>يحتوي الإيصال على رقم الحوالة. احتفظ به.</span></li>
+              <li><strong>أرسل الرقم للمستلم</strong><span>يستلم المبلغ من الفرع الأقرب إليه بهويته ورقم الحوالة.</span></li>
+            </ol>
+          </div>
+
+          <div class="panel" role="tabpanel" id="p-exchange" aria-labelledby="t-exchange" hidden>
+            <div class="slip">
+              <h3>ما الذي تحضره معك</h3>
+              <ul class="checks">
+                <li>المبلغ الذي تريد تصريفه</li>
+                <li>هويتك الشخصية للمبالغ التي تتطلبها التعليمات</li>
+              </ul>
+            </div>
+            <ol class="steps">
+              <li><strong>راجع سعر اليوم</strong><span>على شاشة الأسعار أعلى هذه الصفحة، أو احسب المبلغ مباشرة.</span></li>
+              <li><strong>تعال إلى الصندوق</strong><span>يُطبَّق السعر المعروض في الفرع لحظة المعاملة.</span></li>
+              <li><strong>استلم المبلغ والإيصال</strong><span>يُذكر في الإيصال السعر والمبلغ بالعملتين.</span></li>
+            </ol>
+          </div>
+
+          <div class="panel" role="tabpanel" id="p-business" aria-labelledby="t-business" hidden>
+            <div class="slip">
+              <h3>ما الذي تحضره معك</h3>
+              <ul class="checks">
+                <li>السجل التجاري للشركة</li>
+                <li>هوية المفوّض بالتوقيع</li>
+                <li>تقدير لحجم المعاملات الشهرية</li>
+              </ul>
+            </div>
+            <ol class="steps">
+              <li><strong>تواصل مع الإدارة العامة</strong><span>هاتفياً أو عبر واتساب لتحديد موعد.</span></li>
+              <li><strong>اتفق على آلية العمل</strong><span>دفعات الموردين أو الرواتب أو التصريف الدوري.</span></li>
+              <li><strong>ابدأ التعامل</strong><span>مع موظف مختص يتابع معاملات شركتك.</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BRANCHES -->
+    <section class="branches" id="branches" aria-labelledby="branches-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="branches-title">الفروع</h2>
+          <p id="branches-hours"></p>
+        </div>
+        <div class="city-filter" role="group" aria-label="اختر المدينة" id="city-filter"></div>
+        <ul class="branch-list" id="branch-list"></ul>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="about" id="about" aria-labelledby="about-title">
+      <div class="wrap about-grid">
+        <div class="about-copy">
+          <h2 id="about-title">مجموعة شخاشيرو المالية</h2>
+          <p>تجمع المجموعة أعمال الصرافة والحوالات المالية تحت اسم واحد، بفروع في عدة محافظات سورية. نعمل وفق تعليمات مصرف سورية المركزي، ونعطي كل عميل إيصالاً واضحاً بالسعر والمبلغ.</p>
+          <p>الهدف بسيط: أن تعرف السعر قبل أن تأتي، وأن تنتهي معاملتك دون مفاجآت.</p>
+          <dl class="facts" id="facts"></dl>
+        </div>
+        <figure class="about-mark">
+          <img src="assets/img/logo-marks.png" alt="علامات المجموعة: شخاشيرو، شخاشيرو للصرافة، والعلامة الثالثة" width="456" height="142">
+        </figure>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <h2 id="faq-title">أسئلة شائعة</h2>
+        <div class="faq-list">
+          <details>
+            <summary>هل السعر على الموقع هو نفسه في الفرع؟</summary>
+            <p>تُحدَّث الشاشة من الإدارة خلال يوم العمل، ويظهر وقت آخر تحديث أعلاها. يُطبَّق السعر المعروض في الفرع لحظة تنفيذ المعاملة، ويمكنك تثبيته مسبقاً بالتواصل معنا عبر واتساب.</p>
+          </details>
+          <details>
+            <summary>ما الفرق بين سعر الشراء وسعر المبيع؟</summary>
+            <p>سعر الشراء هو ما ندفعه لك عندما تبيعنا العملة الأجنبية. سعر المبيع هو ما تدفعه أنت عندما تشتريها منا.</p>
+          </details>
+          <details>
+            <summary>هل أستطيع استلام الحوالة من أي فرع؟</summary>
+            <p>نعم، من أي فرع من فروع المجموعة، بهويتك الشخصية ورقم الحوالة.</p>
+          </details>
+          <details>
+            <summary>ماذا أفعل إذا أضعت رقم الحوالة؟</summary>
+            <p>اطلبه من المرسل، فهو موجود في إيصاله. إذا تعذّر ذلك، تواصل مع الفرع مع اسم المرسل والمبلغ وتاريخ الإرسال.</p>
+          </details>
+          <details>
+            <summary>هل يمكن لشخص آخر استلام الحوالة نيابة عني؟</summary>
+            <p>يتطلب ذلك وكالة رسمية حسب التعليمات النافذة. اتصل بالفرع قبل الزيارة لمعرفة المطلوب.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact-grid">
+        <h2 id="contact-title">تحتاج سعراً لمبلغ كبير أو لديك سؤال؟</h2>
+        <div class="contact-lines">
+          <a class="contact-line" data-tel href="#"><span>اتصل بنا</span><strong id="c-phone" dir="ltr"></strong></a>
+          <a class="contact-line" data-wa href="#"><span>واتساب</span><strong>أرسل رسالة</strong></a>
+          <a class="contact-line" id="c-email-link" href="#"><span>البريد</span><strong id="c-email" dir="ltr"></strong></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <img class="footer-logo" src="assets/img/logo-lockup-light.png" alt="مجموعة شخاشيرو المالية" width="456" height="232">
+      <div class="footer-cols">
+        <ul>
+          <li><a href="#rates">الأسعار</a></li>
+          <li><a href="#services">الخدمات</a></li>
+          <li><a href="#branches">الفروع</a></li>
+          <li><a href="#faq">أسئلة شائعة</a></li>
+        </ul>
+        <ul id="social"></ul>
+      </div>
+      <p class="legal"><span id="license"></span><span>© <span id="year"></span> مجموعة شخاشيرو المالية</span></p>
+    </div>
+  </footer>
+
+  <nav class="mobile-bar" aria-label="إجراءات سريعة">
+    <a href="#rates">الأسعار</a>
+    <a data-tel href="#">اتصال</a>
+    <a class="is-wa" data-wa href="#">واتساب</a>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
