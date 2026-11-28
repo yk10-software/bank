@@ -23,6 +23,17 @@
   $("#c-email-link").href = "mailto:" + D.contact.email;
   $("#year").textContent = new Date().getFullYear();
   if (D.contact.license) $("#license").textContent = D.contact.license;
+  if (D.legalName) $("#legal-name").textContent = D.legalName;
+
+  var regs = $("#regulators");
+  (D.regulators || []).forEach(function (r) {
+    var li = document.createElement("li");
+    var el = document.createElement(r.url ? "a" : "span");
+    el.textContent = r.name;
+    if (r.url) { el.href = r.url; el.target = "_blank"; el.rel = "noopener"; }
+    li.appendChild(el);
+    regs.appendChild(li);
+  });
 
   var socialNames = { facebook: "فيسبوك", instagram: "إنستغرام", telegram: "تلغرام" };
   var social = $("#social");

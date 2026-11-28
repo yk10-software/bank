@@ -405,7 +405,8 @@ p { margin: 0; }
 @media (min-width: 820px) { .footer-grid { grid-template-columns: 220px 1fr; } }
 .footer-logo { width: 180px; }
 .footer-cols { display: flex; gap: 56px; flex-wrap: wrap; }
-.footer-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.footer-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; align-content: start; }
+.footer-cols ul:empty { display: none; }
 .footer-cols a { text-decoration: none; }
 .footer-cols a:hover { color: #fff; }
 .legal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--board-line); padding-top: 20px; }
