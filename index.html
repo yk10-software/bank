@@ -43,6 +43,7 @@
           <li><a href="#branches">الفروع</a></li>
           <li><a href="#about">من نحن</a></li>
           <li><a href="#faq">أسئلة شائعة</a></li>
+          <li><a href="#feedback">الشكاوى</a></li>
         </ul>
       </nav>
       <a class="btn btn-red header-cta" data-wa href="#">راسلنا على واتساب</a>
@@ -256,6 +257,48 @@
       </div>
     </section>
 
+    <!-- COMPLAINTS & SUGGESTIONS -->
+    <section class="feedback" id="feedback" aria-labelledby="feedback-title">
+      <div class="wrap feedback-grid">
+        <div class="section-head">
+          <h2 id="feedback-title">الشكاوى والاقتراحات</h2>
+          <p>اكتب ملاحظتك هنا وتصل مباشرة إلى الإدارة العامة، لا إلى الفرع.</p>
+          <p class="feedback-alt">تفضّل البريد؟ أرسلها إلى <a id="fb-email" dir="ltr" href="#"></a></p>
+        </div>
+
+        <form class="fb-form" id="fb-form" novalidate>
+          <fieldset class="fb-type">
+            <legend>نوع الرسالة</legend>
+            <label><input type="radio" name="kind" value="شكوى" checked><span>شكوى</span></label>
+            <label><input type="radio" name="kind" value="اقتراح"><span>اقتراح</span></label>
+          </fieldset>
+          <div class="fb-row">
+            <label class="fb-field">
+              <span>الاسم</span>
+              <input name="name" autocomplete="name" required>
+              <em class="fb-err" hidden>اكتب اسمك حتى نعرف بمن نتصل.</em>
+            </label>
+            <label class="fb-field">
+              <span>رقم الهاتف</span>
+              <input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required>
+              <em class="fb-err" hidden>اكتب رقماً من 9 أرقام على الأقل حتى نرد عليك.</em>
+            </label>
+          </div>
+          <label class="fb-field">
+            <span>الفرع المعني</span>
+            <select name="branch" id="fb-branch"></select>
+          </label>
+          <label class="fb-field">
+            <span>التفاصيل</span>
+            <textarea name="message" rows="5" required></textarea>
+            <em class="fb-err" hidden>اكتب ما حدث، أو اقتراحك، في سطر واحد على الأقل.</em>
+          </label>
+          <button class="btn btn-navy" type="submit">أرسل عبر واتساب</button>
+          <p class="fb-done" id="fb-done" role="status" hidden>فتحنا واتساب ورسالتك جاهزة فيه. اضغط إرسال هناك لتصل إلى الإدارة.</p>
+        </form>
+      </div>
+    </section>
+
     <!-- CONTACT -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <div class="wrap contact-grid">
@@ -264,6 +307,7 @@
           <a class="contact-line" data-tel href="#"><span>اتصل بنا</span><strong id="c-phone" dir="ltr"></strong></a>
           <a class="contact-line" data-wa href="#"><span>واتساب</span><strong>أرسل رسالة</strong></a>
           <a class="contact-line" id="c-email-link" href="#"><span>البريد</span><strong id="c-email" dir="ltr"></strong></a>
+          <a class="contact-line" id="c-jobs" href="#"><span>طلب توظيف</span><strong>أرسل سيرتك الذاتية</strong></a>
         </div>
       </div>
     </section>
@@ -278,6 +322,8 @@
           <li><a href="#services">الخدمات</a></li>
           <li><a href="#branches">الفروع</a></li>
           <li><a href="#faq">أسئلة شائعة</a></li>
+          <li><a href="#feedback">الشكاوى والاقتراحات</a></li>
+          <li><a href="#c-jobs">طلب توظيف</a></li>
           <li><a href="privacy.html">سياسة الخصوصية</a></li>
         </ul>
         <ul id="regulators" aria-label="الجهات الرقابية"></ul>

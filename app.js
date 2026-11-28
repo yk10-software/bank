@@ -213,6 +213,44 @@
   });
   renderBranches(null);
 
+  /* ---------- Jobs ---------- */
+  $("#c-jobs").href = "mailto:" + (D.contact.jobsEmail || D.contact.email) +
+    "?subject=" + encodeURIComponent("طلب توظيف") +
+    "&body=" + encodeURIComponent("الاسم:\nرقم الهاتف:\nالمدينة:\nالوظيفة المطلوبة:\n\n(أرفق سيرتك الذاتية مع هذه الرسالة)");
+
+  /* ---------- Complaints & suggestions ---------- */
+  var fb = $("#fb-form");
+  var fbMail = $("#fb-email");
+  fbMail.textContent = D.contact.email;
+  fbMail.href = "mailto:" + D.contact.email + "?subject=" + encodeURIComponent("شكوى أو اقتراح");
+  var fbBranch = $("#fb-branch");
+  ["لا يخص فرعاً محدداً"].concat(D.branches.map(function (b) { return b.city + "، " + b.name; })).forEach(function (t) {
+    var o = document.createElement("option"); o.textContent = t; o.value = t; fbBranch.appendChild(o);
+  });
+  function check(el) {
+    var v = el.value.trim();
+    var ok = el.name === "phone" ? toLatin(v).replace(/\D/g, "").length >= 9 : v.length > 1;
+    $(".fb-err", el.closest(".fb-field")).hidden = ok;
+    el.setAttribute("aria-invalid", !ok);
+    return ok;
+  }
+  $$("input[required], textarea[required]", fb).forEach(function (el) {
+    el.addEventListener("blur", function () { if (el.value) check(el); });
+    el.addEventListener("input", function () { if (el.getAttribute("aria-invalid") === "true") check(el); });
+  });
+  fb.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var bad = $$("input[required], textarea[required]", fb).filter(function (el) { return !check(el); });
+    if (bad.length) { bad[0].focus(); return; }
+    var f = new FormData(fb);
+    var text = f.get("kind") + " من الموقع\n" +
+      "الاسم: " + f.get("name").trim() + "\n" +
+      "الهاتف: " + f.get("phone").trim() + "\n" +
+      "الفرع: " + f.get("branch") + "\n\n" + f.get("message").trim();
+    window.open("https://wa.me/" + (D.contact.complaintsWhatsapp || D.contact.whatsapp) + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+    $("#fb-done").hidden = false;
+  });
+
   /* ---------- Mobile menu ---------- */
   var menuBtn = $(".menu-btn"), navList = $("#nav-list");
   menuBtn.addEventListener("click", function () {

@@ -31,6 +31,8 @@ window.SHK = {
     phone: "+963 11 000 0000",
     whatsapp: "963900000000",
     email: "info@shakhashero.sy",
+    jobsEmail: "info@shakhashero.sy",      // بريد استقبال طلبات التوظيف
+    complaintsWhatsapp: "963900000000",   // واتساب الإدارة لاستقبال الشكاوى
     hours: "السبت إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً",
     license: "",
     social: {
