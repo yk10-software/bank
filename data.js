@@ -7,20 +7,25 @@
 */
 window.SHK = {
   demo: true,
-  updatedAt: "2026-11-28T10:30:00+03:00",
+  updatedAt: "2026-11-28T14:09:02+03:00",
+
+  // رابط Worker الأسعار بعد نشره (انظر rates-worker/README.md). فارغ = تُعرض الأسعار المكتوبة هنا فقط.
+  ratesUrl: "",
   base: {
     code: "SYP",
     name: "ليرة سورية",
-    unitNote: "الأسعار بالليرة السورية الجديدة لكل وحدة، وفق نشرة مصرف سورية المركزي"
+    unitNote: "الأسعار بالليرة السورية الجديدة لكل وحدة"
   },
 
+  // آخر أسعار محفوظة (الليرة اليوم، سوريا - عام، 28 تشرين الثاني 2026). تظهر إذا تعذّر الاتصال بالـ Worker.
+  // change = نسبة التغير اليومية بالمئة
   rates: [
-    { code: "USD", name: "دولار أمريكي", buy: 118.0, sell: 119.0, change: 0.5 },
-    { code: "EUR", name: "يورو", buy: 134.8, sell: 136.2, change: -0.4 },
-    { code: "TRY", name: "ليرة تركية", buy: 2.7, sell: 2.78, change: 0 },
-    { code: "SAR", name: "ريال سعودي", buy: 31.4, sell: 31.8, change: 0.1 },
-    { code: "AED", name: "درهم إماراتي", buy: 32.1, sell: 32.5, change: 0.12 },
-    { code: "GBP", name: "جنيه إسترليني", buy: 153.5, sell: 155.4, change: -0.8 }
+    { code: "USD", name: "دولار أمريكي", buy: 154.0, sell: 154.5, change: 0.65 },
+    { code: "EUR", name: "يورو", buy: 167.5, sell: 169.4, change: 0.66 },
+    { code: "TRY", name: "ليرة تركية", buy: 3.02, sell: 3.05, change: 0.67 },
+    { code: "SAR", name: "ريال سعودي", buy: 40.63, sell: 41.17, change: 0.67 },
+    { code: "AED", name: "درهم إماراتي", buy: 41.51, sell: 42.06, change: 0.65 },
+    { code: "GBP", name: "جنيه إسترليني", buy: 199.91, sell: 202.59, change: 0.65 }
   ],
 
   legalName: "شركة شخاشيرو للصرافة والحوالات المالية المساهمة المغفلة",

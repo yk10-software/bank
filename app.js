@@ -9,7 +9,7 @@
   var fmt = function (n, digits) {
     return Number(n).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   };
-  var decimalsFor = function (n) { return n < 10 ? 3 : 2; };
+  var decimalsFor = function () { return 2; };
   var telHref = function (p) {
     var d = p.replace(/[^\d+]/g, "");
     if (d.charAt(0) === "0") d = "+963" + d.slice(1);
@@ -90,69 +90,86 @@
   });
 
   /* ---------- Rate board ---------- */
-  var updated = new Date(D.updatedAt);
-  var timeStr = updated.toLocaleTimeString("ar-SY-u-nu-latn", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Damascus" });
-  var dateStr = updated.toLocaleDateString("ar-SY-u-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Damascus" });
-  $("#updated").textContent = "آخر تحديث " + dateStr + "، " + timeStr;
-  $("#unit-note").textContent = D.base.unitNote;
-  $("#unit-visible").textContent = D.base.unitNote;
-  if (D.demo) $("#demo-flag").hidden = false;
-
-  var body = $("#rates-body");
-  D.rates.forEach(function (r, i) {
-    var dg = decimalsFor(r.buy);
-    var cls = r.change > 0 ? "up" : r.change < 0 ? "down" : "";
-    var chg = r.change > 0 ? "▲ " + fmt(r.change, 2) : r.change < 0 ? "▼ " + fmt(Math.abs(r.change), 2) : "—";
-    var chgLabel = r.change > 0 ? "ارتفاع " : r.change < 0 ? "انخفاض " : "دون تغيير";
-    var tr = document.createElement("tr");
-    tr.innerHTML =
-      '<th scope="row"><div class="cur"><span class="cur-code"></span><span class="cur-meta"><span class="cur-name"></span><span class="chg"></span></span></div></th>' +
-      '<td><span class="num buy"></span></td>' +
-      '<td><span class="num sell"></span></td>';
-    $(".cur-code", tr).textContent = r.code;
-    $(".cur-name", tr).textContent = r.name;
-    $(".buy", tr).textContent = fmt(r.buy, dg);
-    $(".sell", tr).textContent = fmt(r.sell, dg);
-    var c = $(".chg", tr);
-    c.textContent = chg;
-    if (cls) c.classList.add(cls);
-    c.setAttribute("aria-label", chgLabel + (r.change ? fmt(Math.abs(r.change), 2) : ""));
-    $$(".num", tr).forEach(function (n, j) {
-      if (!reduce) { n.classList.add("flip"); n.style.setProperty("--d", (i * 90 + j * 45) + "ms"); }
-    });
-    body.appendChild(tr);
-  });
-
-  /* ---------- Converter ---------- */
-  var cur = [{ code: D.base.code, name: D.base.name, buy: 1, sell: 1 }].concat(D.rates);
-  var byCode = {};
-  cur.forEach(function (c) { byCode[c.code] = c; });
-  var from = $("#from"), to = $("#to"), amount = $("#amount");
-  [from, to].forEach(function (sel) {
-    cur.forEach(function (c) {
-      var o = document.createElement("option");
-      o.value = c.code;
-      o.textContent = c.code + "  " + c.name;
-      sel.appendChild(o);
-    });
-  });
-  from.value = "USD";
-  to.value = D.base.code;
-
   var toLatin = function (s) {
     return s.replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
             .replace(/[٫,]/g, function (ch) { return ch === "٫" ? "." : ""; });
   };
+  var state = { rates: D.rates, updatedAt: D.updatedAt, live: false };
+
+  function renderMeta() {
+    var updated = new Date(state.updatedAt);
+    var timeStr = updated.toLocaleTimeString("ar-SY-u-nu-latn", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Damascus" });
+    var dateStr = updated.toLocaleDateString("ar-SY-u-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Damascus" });
+    $("#updated").textContent = isNaN(updated) ? "—" : "آخر تحديث " + dateStr + "، " + timeStr;
+    $("#unit-note").textContent = D.base.unitNote;
+    $("#unit-visible").textContent = D.base.unitNote;
+    $("#demo-flag").hidden = state.live || !D.demo;
+  }
+
+  function renderBoard(animate) {
+    var body = $("#rates-body");
+    body.innerHTML = "";
+    state.rates.forEach(function (r, i) {
+      var dg = decimalsFor(r.buy);
+      var ch = Number(r.change) || 0;
+      var cls = ch > 0 ? "up" : ch < 0 ? "down" : "";
+      var chg = ch > 0 ? "▲ " + fmt(ch, 2) + "%" : ch < 0 ? "▼ " + fmt(Math.abs(ch), 2) + "%" : "—";
+      var chgLabel = ch > 0 ? "ارتفاع " : ch < 0 ? "انخفاض " : "دون تغيير";
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<th scope="row"><div class="cur"><span class="cur-code"></span><span class="cur-meta"><span class="cur-name"></span><span class="chg"></span></span></div></th>' +
+        '<td><span class="num buy"></span><span class="old"></span></td>' +
+        '<td><span class="num sell"></span><span class="old"></span></td>';
+      $(".cur-code", tr).textContent = r.code;
+      $(".cur-name", tr).textContent = r.name;
+      $(".buy", tr).textContent = fmt(r.buy, dg);
+      $(".sell", tr).textContent = fmt(r.sell, dg);
+      var olds = $$(".old", tr);
+      olds[0].textContent = fmt(Math.round(r.buy * 100), 0) + " قديمة";
+      olds[1].textContent = fmt(Math.round(r.sell * 100), 0) + " قديمة";
+      var c = $(".chg", tr);
+      c.textContent = chg;
+      if (cls) c.classList.add(cls);
+      c.setAttribute("aria-label", chgLabel + (ch ? fmt(Math.abs(ch), 2) + " بالمئة" : ""));
+      if (animate && !reduce) {
+        $$(".num", tr).forEach(function (n, j) { n.classList.add("flip"); n.style.setProperty("--d", (i * 90 + j * 45) + "ms"); });
+      }
+      body.appendChild(tr);
+    });
+    renderMeta();
+  }
+
+  /* ---------- Converter ---------- */
+  var byCode = {};
+  var from = $("#from"), to = $("#to"), amount = $("#amount");
+  function setCurrencies() {
+    var cur = [{ code: D.base.code, name: D.base.name, buy: 1, sell: 1 }].concat(state.rates);
+    var keepFrom = from.value || "USD", keepTo = to.value || D.base.code;
+    byCode = {};
+    cur.forEach(function (c) { byCode[c.code] = c; });
+    [from, to].forEach(function (sel) {
+      sel.innerHTML = "";
+      cur.forEach(function (c) {
+        var o = document.createElement("option");
+        o.value = c.code;
+        o.textContent = c.code + "  " + c.name;
+        sel.appendChild(o);
+      });
+    });
+    from.value = byCode[keepFrom] ? keepFrom : "USD";
+    to.value = byCode[keepTo] ? keepTo : D.base.code;
+  }
 
   function convert() {
     var a = parseFloat(toLatin(amount.value)) || 0;
     var f = byCode[from.value], t = byCode[to.value];
+    if (!f || !t) return;
     // We buy the currency the customer hands over, and sell the one they take.
     var syp = a * f.buy;
     var out = f.code === t.code ? a : syp / t.sell;
     var dg = out !== 0 && Math.abs(out) < 10 ? 3 : 2;
     $("#result-num").textContent = fmt(out, dg);
-    $("#result-cur").textContent = t.name;
+    $("#result-cur").textContent = t.name + (t.code === D.base.code && out ? " (" + fmt(Math.round(out * 100), 0) + " قديمة)" : "");
 
     var note;
     if (f.code === t.code) note = "اختر عملتين مختلفتين.";
@@ -176,7 +193,29 @@
     this.classList.toggle("spun");
     convert();
   });
+
+  renderBoard(true);
+  setCurrencies();
   convert();
+
+  /* ---------- Live rates (rates worker) ---------- */
+  function loadLive() {
+    if (!D.ratesUrl || !window.fetch) return;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
+    fetch(D.ratesUrl, { signal: ctrl ? ctrl.signal : undefined, cache: "no-cache" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok || !j.rates || !j.rates.length) return;
+        var changed = JSON.stringify(j.rates) !== JSON.stringify(state.rates);
+        state = { rates: j.rates, updatedAt: j.updatedAt || state.updatedAt, live: true };
+        if (changed) { renderBoard(false); setCurrencies(); convert(); } else renderMeta();
+      })
+      .catch(function () { /* keep the last rates shown; the board shows their time */ })
+      .then(function () { clearTimeout(timer); });
+  }
+  loadLive();
+  setInterval(function () { if (!document.hidden) loadLive(); }, 120000);
 
   /* ---------- Tabs ---------- */
   $$("[data-tabs]").forEach(function (root) {

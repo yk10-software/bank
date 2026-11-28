@@ -1,0 +1,25 @@
+name = "shakhashero-rates"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Every 2 minutes. The worker itself skips ticks outside opening hours
+# (it then refreshes once an hour), so ~8,500 SP Today requests a month.
+[triggers]
+crons = ["*/2 * * * *"]
+
+[[kv_namespaces]]
+binding = "RATES"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"   # wrangler kv namespace create RATES
+
+[vars]
+# Telegram user ids allowed to change rates, comma separated (send «رقمي» to the bot to get yours)
+ALLOWED_IDS = ""
+# Currencies shown on the board, in order
+BOARD = "USD,EUR,TRY,SAR,AED,GBP"
+# SP Today city slug: "damascus" is «سوريا - عام»
+CITY = "damascus"
+# Damascus opening hours (24h)
+OPEN_HOUR = "9"
+CLOSE_HOUR = "18"
+# Sites allowed to read /rates from the browser
+ALLOWED_ORIGINS = "https://shakhashero.sy,https://www.shakhashero.sy,https://yk10-software.github.io"

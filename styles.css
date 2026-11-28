@@ -516,3 +516,6 @@ p { margin: 0; }
 .brand-line { font-size: var(--s-14); color: var(--navy-ink); margin-top: 6px; }
 .brand-wa { display: inline-block; margin-top: 8px; font-size: var(--s-14); font-weight: 600; color: var(--red); text-decoration: none; }
 .brand-wa:hover { text-decoration: underline; }
+
+/* old-pound value under each board price */
+.rates .old { display: block; margin-top: 4px; font-size: .75rem; color: var(--led-dim); direction: rtl; font-variant-numeric: tabular-nums; }
