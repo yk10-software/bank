@@ -471,3 +471,48 @@ p { margin: 0; }
 .fb-err { font-style: normal; font-size: .8125rem; color: #c4301f; }
 .fb-form .btn { justify-self: start; }
 .fb-done { font-size: var(--s-14); color: #1d7a52; font-weight: 500; }
+
+/* ---------- Transfer areas (inside receive/send panels) ---------- */
+.areas { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 24px; }
+.areas h3 { font-size: var(--s-18); font-weight: 600; }
+.areas p { margin-top: 6px; color: var(--muted); font-size: var(--s-14); }
+.areas a.areas-wa { color: var(--navy); font-weight: 600; }
+.area-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.area-list a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper); text-decoration: none; font-size: var(--s-14); font-weight: 500;
+}
+.area-list a:hover { border-color: var(--navy); background: var(--white); }
+
+/* ---------- Branch tools ---------- */
+.branch-tools { display: grid; gap: 14px; margin-top: 28px; }
+.branch-tools .city-filter { margin-top: 0; }
+.branch-search input {
+  width: 100%; max-width: 520px; min-height: 50px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--white); color: var(--navy-ink);
+  font: 400 var(--s-16) var(--f-sans);
+}
+.branch-search input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(36, 57, 126, .18); }
+.city-filter small { font-family: var(--f-led); font-size: var(--s-16); opacity: .7; margin-inline-start: 2px; }
+.branch-empty { margin-top: 24px; color: var(--muted); }
+.branch-empty a { color: var(--navy); font-weight: 600; }
+@media (min-width: 1000px) {
+  .branch-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  .branch { grid-template-columns: 96px 1fr; align-items: start; }
+  .branch-actions { grid-column: 2; margin-top: 4px; }
+}
+.branch-city { font-size: var(--s-16); }
+
+/* ---------- Brands ---------- */
+.slogan { font-weight: 700; font-size: var(--s-21); color: var(--navy); margin-top: 20px; }
+.brands { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.brand-item {
+  display: grid; grid-template-columns: 72px 1fr; gap: 20px; align-items: center;
+  background: var(--paper); border-radius: var(--radius-l); padding: 20px 22px;
+}
+.brand-item img { width: 72px; height: 72px; object-fit: contain; }
+.brand-item h3 { font-size: var(--s-18); font-weight: 700; }
+.brand-latin { font-size: .75rem; letter-spacing: .08em; color: var(--muted); margin-top: 2px; text-align: right; }
+.brand-line { font-size: var(--s-14); color: var(--navy-ink); margin-top: 6px; }
+.brand-wa { display: inline-block; margin-top: 8px; font-size: var(--s-14); font-weight: 600; color: var(--red); text-decoration: none; }
+.brand-wa:hover { text-decoration: underline; }

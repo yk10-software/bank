@@ -10,7 +10,14 @@
     return Number(n).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   };
   var decimalsFor = function (n) { return n < 10 ? 3 : 2; };
-  var telHref = function (p) { return "tel:" + p.replace(/[^\d+]/g, ""); };
+  var telHref = function (p) {
+    var d = p.replace(/[^\d+]/g, "");
+    if (d.charAt(0) === "0") d = "+963" + d.slice(1);
+    return "tel:" + d;
+  };
+  var prettyPhone = function (p) { return p.replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3"); };
+  // Arabic number agreement: 3–10 take the plural, 11+ take the accusative singular
+  var count = function (n, plural, single) { return n + " " + (n >= 3 && n <= 10 ? plural : single); };
   var waHref = function (text) {
     return "https://wa.me/" + D.contact.whatsapp + (text ? "?text=" + encodeURIComponent(text) : "");
   };
@@ -18,7 +25,11 @@
   /* ---------- Contact links ---------- */
   $$("[data-wa]").forEach(function (a) { a.href = waHref("مرحباً، لدي استفسار"); a.target = "_blank"; a.rel = "noopener"; });
   $$("[data-tel]").forEach(function (a) { a.href = telHref(D.contact.phone); });
-  $("#c-phone").textContent = D.contact.phone;
+  $$("[data-wa-transfer]").forEach(function (a) {
+    a.href = "https://wa.me/" + D.contact.transferWhatsapp + "?text=" + encodeURIComponent("مرحباً، لدي استفسار عن حوالة");
+    a.target = "_blank"; a.rel = "noopener";
+  });
+  $("#c-phone").textContent = prettyPhone(D.contact.phone);
   $("#c-email").textContent = D.contact.email;
   $("#c-email-link").href = "mailto:" + D.contact.email;
   $("#year").textContent = new Date().getFullYear();
@@ -35,7 +46,7 @@
     regs.appendChild(li);
   });
 
-  var socialNames = { facebook: "فيسبوك", instagram: "إنستغرام", telegram: "تلغرام" };
+  var socialNames = { facebook: "فيسبوك", instagram: "إنستغرام", telegram: "تلغرام", youtube: "يوتيوب" };
   var social = $("#social");
   Object.keys(D.contact.social || {}).forEach(function (k) {
     var url = D.contact.social[k];
@@ -45,6 +56,37 @@
     li.firstChild.href = url;
     li.firstChild.textContent = socialNames[k] || k;
     social.appendChild(li);
+  });
+
+  /* ---------- Group brands ---------- */
+  if (D.slogan) $("#slogan").textContent = "«" + D.slogan + "»";
+  var brands = $("#brands");
+  (D.brands || []).forEach(function (b) {
+    var li = document.createElement("li");
+    li.className = "brand-item";
+    li.innerHTML = '<img alt="" width="120" height="152"><div><h3></h3><p class="brand-latin" dir="ltr"></p><p class="brand-line"></p></div>';
+    $("img", li).src = b.logo;
+    $("h3", li).textContent = b.name;
+    $(".brand-latin", li).textContent = b.latin;
+    var line = $(".brand-line", li);
+    if (b.line) line.textContent = b.line; else line.remove();
+    if (b.whatsapp) {
+      var a = document.createElement("a");
+      a.className = "brand-wa"; a.target = "_blank"; a.rel = "noopener";
+      a.href = "https://wa.me/" + b.whatsapp;
+      a.textContent = "واتساب " + b.name;
+      li.lastChild.appendChild(a);
+    }
+    brands.appendChild(li);
+  });
+
+  $$("[data-areas]").forEach(function (ul) {
+    (D.transferAreas || []).forEach(function (t) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = t.map; a.target = "_blank"; a.rel = "noopener"; a.textContent = t.name;
+      li.appendChild(a); ul.appendChild(li);
+    });
   });
 
   /* ---------- Rate board ---------- */
@@ -165,53 +207,80 @@
   /* ---------- Branches ---------- */
   var cities = [];
   D.branches.forEach(function (b) { if (cities.indexOf(b.city) < 0) cities.push(b.city); });
-  $("#branch-count").innerHTML = "<strong>" + D.branches.length + "</strong> فروع في <strong>" + cities.length + "</strong> مدن سورية";
-  $("#branches-hours").textContent = "أوقات الدوام: " + D.contact.hours + ".";
+  $("#branch-count").innerHTML = "<strong>" + count(D.branches.length, "فروع", "فرعاً") + "</strong> للصرافة في <strong>" +
+    count(cities.length, "محافظات", "محافظة") + "</strong> سورية";
+  var hoursEl = $("#branches-hours");
+  if (D.contact.hours) hoursEl.textContent = "أوقات الدوام: " + D.contact.hours + ".";
+  else hoursEl.textContent = "اختر المحافظة أو ابحث باسم المنطقة، ثم افتح موقع الفرع على الخريطة.";
 
   var facts = $("#facts");
-  [[D.branches.length, "فروع"], [cities.length, "مدن"], [D.rates.length, "عملات على الشاشة"]].forEach(function (f) {
+  [[D.branches.length, "فرعاً للصرافة"], [cities.length, "محافظات"], [(D.transferAreas || []).length - 1, "محافظات فيها مراكز حوالات"]].forEach(function (f) {
+    if (!(f[0] > 0)) return;
     var d = document.createElement("div");
     d.innerHTML = "<dt></dt><dd></dd>";
-    d.firstChild.textContent = f[1];
+    d.firstChild.textContent = f[0] >= 11 && f[1] === "محافظات" ? "محافظة" : f[1];
     d.lastChild.textContent = f[0];
     facts.appendChild(d);
   });
 
-  var list = $("#branch-list"), filter = $("#city-filter");
-  function renderBranches(city) {
+  var list = $("#branch-list"), filter = $("#city-filter"), q = $("#branch-q"), empty = $("#branch-empty");
+  var activeCity = null;
+  var norm = function (s) {
+    return s.replace(/[ً-ْ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+  };
+  function renderBranches() {
+    var term = norm(q.value.trim());
     list.innerHTML = "";
-    D.branches.filter(function (b) { return !city || b.city === city; }).forEach(function (b) {
+    var shown = D.branches.slice().sort(function (a, b) {
+      return (cities.indexOf(a.city) - cities.indexOf(b.city)) || (b.main ? 1 : 0) - (a.main ? 1 : 0);
+    }).filter(function (b) {
+      if (activeCity && b.city !== activeCity) return false;
+      return !term || norm(b.city + " " + b.name + " " + b.address).indexOf(term) >= 0;
+    });
+    shown.forEach(function (b) {
       var li = document.createElement("li");
       li.className = "branch";
       li.innerHTML =
         '<div class="branch-city"></div>' +
-        '<div><div class="branch-name"></div><div class="branch-addr"></div></div>' +
-        '<div class="branch-actions"><a class="b-tel"></a><a class="b-map" target="_blank" rel="noopener">الاتجاهات</a></div>';
+        '<div class="branch-body"><div class="branch-name"></div><div class="branch-addr"></div></div>' +
+        '<div class="branch-actions"><a class="b-map" target="_blank" rel="noopener">الموقع على الخريطة</a></div>';
       $(".branch-city", li).textContent = b.city;
       var nm = $(".branch-name", li);
       nm.textContent = b.name;
       if (b.main) { var t = document.createElement("span"); t.className = "tag"; t.textContent = "الرئيسي"; nm.appendChild(t); }
-      $(".branch-addr", li).textContent = b.address + "، " + b.hours;
-      var tel = $(".b-tel", li);
-      tel.href = telHref(b.phone);
-      tel.innerHTML = '<span>اتصل</span><bdi dir="ltr"></bdi>';
-      tel.lastChild.textContent = b.phone;
-      $(".b-map", li).href = b.map || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("شخاشيرو " + b.city));
+      var addr = $(".branch-addr", li);
+      if (b.address) addr.textContent = b.address; else addr.remove();
+      if (b.phone) {
+        var tel = document.createElement("a");
+        tel.className = "b-tel";
+        tel.href = telHref(b.phone);
+        tel.innerHTML = '<span>اتصل</span><bdi dir="ltr"></bdi>';
+        tel.lastChild.textContent = prettyPhone(b.phone);
+        $(".branch-actions", li).insertBefore(tel, $(".b-map", li));
+      }
+      $(".b-map", li).href = b.map ||
+        ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("شخاشيرو للصرافة " + (b.address || b.name)));
       list.appendChild(li);
     });
+    empty.hidden = shown.length > 0;
   }
-  ["كل المدن"].concat(cities).forEach(function (c, i) {
+  ["كل المحافظات"].concat(cities).forEach(function (c, i) {
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = c;
+    var n = i === 0 ? D.branches.length : D.branches.filter(function (b) { return b.city === c; }).length;
+    btn.innerHTML = '<span></span> <small></small>';
+    btn.firstChild.textContent = c;
+    btn.lastChild.textContent = n;
     btn.setAttribute("aria-pressed", i === 0);
     btn.addEventListener("click", function () {
       $$("button", filter).forEach(function (x) { x.setAttribute("aria-pressed", x === btn); });
-      renderBranches(i === 0 ? null : c);
+      activeCity = i === 0 ? null : c;
+      renderBranches();
     });
     filter.appendChild(btn);
   });
-  renderBranches(null);
+  q.addEventListener("input", renderBranches);
+  renderBranches();
 
   /* ---------- Jobs ---------- */
   $("#c-jobs").href = "mailto:" + (D.contact.jobsEmail || D.contact.email) +

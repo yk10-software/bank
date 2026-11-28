@@ -60,7 +60,7 @@
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <h1>اعرف السعر قبل أن تصل إلى الفرع</h1>
-          <p class="lede">صرافة العملات، واستلام الحوالات وإرسالها، في فروع مجموعة شخاشيرو داخل سوريا. الأسعار هنا هي نفسها على شاشة الفرع، وتُحدَّث خلال يوم العمل.</p>
+          <p class="lede">صرافة العملات، واستلام الحوالات وإرسالها، في فروع مجموعة شخاشيرو داخل سوريا. الأسعار هنا هي نفسها على شاشة الفرع، وفق نشرة مصرف سورية المركزي.</p>
           <div class="hero-actions">
             <a class="btn btn-navy" href="#convert">احسب المبلغ</a>
             <a class="btn btn-line" href="#branches">أقرب فرع إليك</a>
@@ -71,7 +71,7 @@
         <div class="board-wrap" id="rates">
           <div class="board" role="region" aria-labelledby="board-title">
             <div class="board-head">
-              <h2 id="board-title">شاشة الأسعار</h2>
+              <h2 id="board-title">نشرة أسعار العملات</h2>
               <p class="board-time"><span class="dot" aria-hidden="true"></span><span id="updated">—</span></p>
             </div>
             <table class="rates">
@@ -148,6 +148,11 @@
               <li><strong>زر أقرب فرع</strong><span>قدّم الهوية ورقم الحوالة لموظف الصندوق.</span></li>
               <li><strong>استلم المبلغ</strong><span>بالعملة المتاحة حسب التعليمات النافذة، مع إيصال باسمك.</span></li>
             </ol>
+            <div class="areas">
+              <h3>مراكز شخاشيرو للحوالات</h3>
+              <p>اختر محافظتك لترى المراكز على الخريطة، أو <a class="areas-wa" data-wa-transfer href="#">اسأل خدمة الحوالات عبر واتساب</a>.</p>
+              <ul class="area-list" data-areas></ul>
+            </div>
           </div>
 
           <div class="panel" role="tabpanel" id="p-send" aria-labelledby="t-send" hidden>
@@ -165,6 +170,11 @@
               <li><strong>ادفع واستلم الإيصال</strong><span>يحتوي الإيصال على رقم الحوالة. احتفظ به.</span></li>
               <li><strong>أرسل الرقم للمستلم</strong><span>يستلم المبلغ من الفرع الأقرب إليه بهويته ورقم الحوالة.</span></li>
             </ol>
+            <div class="areas">
+              <h3>مراكز شخاشيرو للحوالات</h3>
+              <p>اختر محافظتك لترى المراكز على الخريطة، أو <a class="areas-wa" data-wa-transfer href="#">اسأل خدمة الحوالات عبر واتساب</a>.</p>
+              <ul class="area-list" data-areas></ul>
+            </div>
           </div>
 
           <div class="panel" role="tabpanel" id="p-exchange" aria-labelledby="t-exchange" hidden>
@@ -208,7 +218,14 @@
           <h2 id="branches-title">الفروع</h2>
           <p id="branches-hours"></p>
         </div>
-        <div class="city-filter" role="group" aria-label="اختر المدينة" id="city-filter"></div>
+        <div class="branch-tools">
+          <label class="branch-search">
+            <span class="sr">ابحث عن فرع</span>
+            <input id="branch-q" type="search" placeholder="ابحث باسم المنطقة، مثل المالكي أو جرمانا" autocomplete="off">
+          </label>
+          <div class="city-filter" role="group" aria-label="اختر المحافظة" id="city-filter"></div>
+        </div>
+        <p class="branch-empty" id="branch-empty" hidden>لا يوجد فرع بهذا الاسم. جرّب اسم المنطقة أو المحافظة، أو <a data-wa href="#">اسألنا عبر واتساب</a>.</p>
         <ul class="branch-list" id="branch-list"></ul>
       </div>
     </section>
@@ -218,13 +235,11 @@
       <div class="wrap about-grid">
         <div class="about-copy">
           <h2 id="about-title">مجموعة شخاشيرو المالية</h2>
-          <p>تجمع المجموعة أعمال الصرافة والحوالات المالية تحت اسم واحد، بفروع في عدة محافظات سورية، وتعمل من خلال <span id="legal-name-about">شركة شخاشيرو للصرافة والحوالات المالية</span> وفق تعليمات مصرف سورية المركزي. نعطي كل عميل إيصالاً واضحاً بالسعر والمبلغ.</p>
-          <p>الهدف بسيط: أن تعرف السعر قبل أن تأتي، وأن تنتهي معاملتك دون مفاجآت.</p>
+          <p>تجمع المجموعة ثلاث علامات تحت اسم واحد: شخاشيرو للحوالات، وشخاشيرو للصرافة، وياسمين باي. تعمل الصرافة من خلال شركة شخاشيرو للصرافة والحوالات المالية المساهمة المغفلة، وفق تعليمات مصرف سورية المركزي.</p>
+          <p class="slogan" id="slogan"></p>
           <dl class="facts" id="facts"></dl>
         </div>
-        <figure class="about-mark">
-          <img src="assets/img/logo-marks.png" alt="علامات المجموعة: شخاشيرو، شخاشيرو للصرافة، والعلامة الثالثة" width="456" height="142">
-        </figure>
+        <ul class="brands" id="brands" aria-label="علامات المجموعة"></ul>
       </div>
     </section>
 
