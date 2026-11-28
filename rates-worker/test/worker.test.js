@@ -1,24 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import worker, {
-  normaliseSpToday, buildBoard, handleCommand, parseSet, toNewPounds, shouldRefresh, toLatin,
-} from "../src/index.js";
-
-// Same shape as GET https://api-v2.sp-today.com/api/v1/currencies (values in old pounds)
-const fixture = {
-  ok: true,
-  data: {
-    unit: "old",
-    updated_at: "2026-11-28T14:09:02+03:00",
-    cities: [{ slug: "damascus", name_ar: "سوريا - عام" }],
-    currencies: [
-      { code: "USD", name_ar: "دولار أمريكي", cities: { damascus: { buy: 15400, sell: 15450, change: 0.65 } } },
-      { code: "EUR", name_ar: "يورو", cities: { damascus: { buy: 16750, sell: 16940, change: -0.2 } } },
-      { code: "TRY", name_ar: "ليرة تركية", cities: { damascus: { buy: 302, sell: 305, change: 0 } } },
-      { code: "IRR", name_ar: "ريال إيراني", cities: { damascus: { buy: 0, sell: 0, change: 0 } } },
-    ],
-  },
-};
+import worker, { buildBoard, handleCommand, parseSet, toNewPounds, toLatin } from "../src/index.js";
 
 function makeEnv(extra = {}) {
   const store = new Map();
@@ -27,22 +9,18 @@ function makeEnv(extra = {}) {
       get: async (k) => (store.has(k) ? store.get(k) : null),
       put: async (k, v) => { store.set(k, v); },
     },
-    SPTODAY_KEY: "test", TELEGRAM_TOKEN: "tok", TELEGRAM_SECRET: "s3cret",
-    ALLOWED_IDS: "111,222", BOARD: "USD,EUR,TRY", CITY: "damascus",
-    OPEN_HOUR: "9", CLOSE_HOUR: "18", ALLOWED_ORIGINS: "https://shakhashero.sy",
+    TELEGRAM_TOKEN: "tok", TELEGRAM_SECRET: "s3cret",
+    ALLOWED_IDS: "111,222", BOARD: "USD,EUR,TRY", ALLOWED_ORIGINS: "https://shakhashero.sy",
     ...extra,
   };
 }
+const sami = { id: "111", name: "سامي" };
 
 let sent;
 beforeEach(() => {
   sent = [];
   globalThis.fetch = async (url, init = {}) => {
-    if (String(url).startsWith("https://api-v2.sp-today.com")) {
-      assert.equal(init.headers["X-API-Key"], "test");
-      return new Response(JSON.stringify(fixture), { headers: { "X-Ratelimit-Remaining": "97" } });
-    }
-    if (String(url).startsWith("https://api.telegram.org")) {
+    if (String(url).startsWith("https://api.telegram.org/bottok/sendMessage")) {
       sent.push(JSON.parse(init.body));
       return new Response("{}");
     }
@@ -50,61 +28,67 @@ beforeEach(() => {
   };
 });
 
-test("normalises old pounds to new and skips empty rates", () => {
-  const s = normaliseSpToday(fixture, { CITY: "damascus" });
-  assert.deepEqual(s.rates.USD, { code: "USD", name: "دولار أمريكي", buy: 154, sell: 154.5, change: 0.65 });
-  assert.equal(s.rates.TRY.buy, 3.02);
-  assert.equal(s.rates.IRR, undefined);
-});
-
-test("rejects a bad payload", () => {
-  assert.throws(() => normaliseSpToday({ ok: false }, {}), /Unexpected/);
-});
-
-test("parses Arabic digits and old pounds", () => {
-  assert.deepEqual(parseSet("usd ١٥٤ ١٥٤٫٥"), { code: "USD", buy: 154, sell: 154.5 });
-  assert.deepEqual(parseSet("/set EUR 168 169.4"), { code: "EUR", buy: 168, sell: 169.4 });
+test("parses Arabic digits, /set and «تأكيد»", () => {
+  assert.deepEqual(parseSet("usd ١٥٤ ١٥٤٫٥"), { code: "USD", buy: 154, sell: 154.5, confirmed: false });
+  assert.deepEqual(parseSet("/set EUR 168 169.4"), { code: "EUR", buy: 168, sell: 169.4, confirmed: false });
+  assert.equal(parseSet("USD 200 201 تأكيد").confirmed, true);
   assert.equal(parseSet("hello"), null);
-  assert.equal(toNewPounds(15500, 154), 155);
-  assert.equal(toNewPounds(155, 154), 155);
   assert.equal(toLatin("١٬٥٤٠"), "1540");
 });
 
-test("opening hours: every tick 9–18 Damascus, hourly otherwise", () => {
-  const env = makeEnv();
-  assert.equal(shouldRefresh(env, new Date("2026-11-28T07:10:00Z")), true);  // 10:10 Damascus
-  assert.equal(shouldRefresh(env, new Date("2026-11-28T15:58:00Z")), false); // 18:58
-  assert.equal(shouldRefresh(env, new Date("2026-11-28T16:00:00Z")), true);  // 19:00
-  assert.equal(shouldRefresh(env, new Date("2026-11-28T03:01:00Z")), true);  // 06:01
-  assert.equal(shouldRefresh(env, new Date("2026-11-28T03:30:00Z")), false); // 06:30
+test("old vs new pounds", () => {
+  assert.equal(toNewPounds(15500, 154), 155);   // compared with current price
+  assert.equal(toNewPounds(155, 154), 155);
+  assert.equal(toNewPounds(15400, 0), 154);     // first price ever, typed in old pounds
+  assert.equal(toNewPounds(302, 0), 302);       // ambiguous small value stays as typed
+  assert.equal(toNewPounds(3.02, 0), 3.02);
 });
 
-test("refresh + manual override + back to auto", async () => {
+test("empty board, then setting prices", async () => {
   const env = makeEnv();
-  let r = await handleCommand("تحديث", env);
-  assert.match(r, /USD  شراء 154.00  مبيع 154.50/);
-  assert.match(r, /المتبقية هذا الشهر: 97/);
+  assert.match(await handleCommand("الأسعار", env, sami), /الشاشة فارغة/);
 
-  r = await handleCommand("USD 15500 15550", env); // typed in old pounds
-  assert.match(r, /شراء 155.00، مبيع 155.50/);
+  const r = await handleCommand("USD 15400 15450", env, sami);
+  assert.match(r, /سُجّل USD: شراء 154.00، مبيع 154.50/);
+  assert.match(r, /15,400 \/ 15,450/);
 
-  let board = await buildBoard(env);
-  assert.deepEqual(board.rates.map((x) => [x.code, x.buy, x.source]),
-    [["USD", 155, "manual"], ["EUR", 167.5, "auto"], ["TRY", 3.02, "auto"]]);
-
-  assert.match(await handleCommand("الأسعار", env), /✋ يدوي/);
-  assert.match(await handleCommand("تلقائي usd", env), /عادت/);
-  board = await buildBoard(env);
-  assert.equal(board.rates[0].source, "auto");
+  await handleCommand("EUR 167.5 169.4", env, sami);
+  const b = await buildBoard(env);
+  assert.deepEqual(b.rates.map((x) => [x.code, x.buy, x.sell]), [["USD", 154, 154.5], ["EUR", 167.5, 169.4]]);
+  assert.equal(b.unit, "new");
+  assert.match(await handleCommand("الأسعار", env, sami), /لم تُسعَّر بعد: TRY/);
 });
 
-test("guards against bad input", async () => {
+test("daily change is measured from the day's first price", async () => {
   const env = makeEnv();
-  await handleCommand("تحديث", env);
-  assert.match(await handleCommand("USD 156 155", env), /أعلى من سعر المبيع/);
-  assert.match(await handleCommand("USD 300 301", env), /25%/);
-  assert.match(await handleCommand("XYZ 1 2", env), /غير موجودة/);
-  assert.match(await handleCommand("شو الوضع", env), /لم أفهم/);
+  await handleCommand("USD 154 154.5", env, sami);
+  await handleCommand("USD 155.54 156", env, sami);
+  const usd = (await buildBoard(env)).rates[0];
+  assert.equal(usd.buy, 155.54);
+  assert.equal(usd.change, 1); // (155.54 - 154) / 154
+});
+
+test("guards: buy > sell, unknown currency, big jump needs «تأكيد»", async () => {
+  const env = makeEnv();
+  await handleCommand("USD 154 154.5", env, sami);
+  assert.match(await handleCommand("USD 156 155", env, sami), /أعلى من سعر المبيع/);
+  assert.match(await handleCommand("XYZ 1 2", env, sami), /غير موجودة/);
+  assert.match(await handleCommand("USD 200 201", env, sami), /تأكيد/);
+  assert.equal((await buildBoard(env)).rates[0].buy, 154);
+  assert.match(await handleCommand("USD 200 201 تأكيد", env, sami), /سُجّل USD/);
+  assert.equal((await buildBoard(env)).rates[0].buy, 200);
+  assert.match(await handleCommand("شو الوضع", env, sami), /لم أفهم/);
+});
+
+test("log records who changed what", async () => {
+  const env = makeEnv();
+  assert.match(await handleCommand("السجل", env, sami), /لا توجد تعديلات/);
+  await handleCommand("USD 154 154.5", env, sami);
+  await handleCommand("TRY 3.02 3.05", env, { id: "222", name: "ريم" });
+  const log = await handleCommand("السجل", env, sami);
+  assert.match(log, /TRY 3.02 \/ 3.05  \(ريم\)/);
+  assert.match(log, /USD 154.00 \/ 154.50  \(سامي\)/);
+  assert.ok(log.indexOf("ريم") < log.indexOf("سامي"), "newest first");
 });
 
 test("telegram: secret header, allow-list, myid", async () => {
@@ -114,35 +98,29 @@ test("telegram: secret header, allow-list, myid", async () => {
   }), env);
 
   assert.equal((await call({}, "wrong")).status, 403);
+  assert.equal((await worker.fetch(new Request("https://w/telegram", { method: "POST", body: "{}" }), makeEnv({ TELEGRAM_SECRET: "" }))).status, 403);
 
   await call({ message: { text: "رقمي", from: { id: 999 }, chat: { id: 999 } } });
   assert.match(sent.at(-1).text, /999/);
 
   await call({ message: { text: "USD 154 155", from: { id: 999 }, chat: { id: 999 } } });
   assert.match(sent.at(-1).text, /مخصص لموظفي/);
-  assert.equal(await env.RATES.get("overrides"), null);
+  assert.equal(await env.RATES.get("rates"), null);
 
-  await call({ message: { text: "USD 154 155", from: { id: 111 }, chat: { id: 111 } } });
+  await call({ message: { text: "USD 154 155", from: { id: 111, first_name: "سامي" }, chat: { id: 111 } } });
   assert.match(sent.at(-1).text, /سُجّل USD/);
+  assert.equal(JSON.parse(await env.RATES.get("log"))[0].by, "سامي");
 });
 
 test("GET /rates serves the board with CORS for allowed origins only", async () => {
   const env = makeEnv();
-  await handleCommand("تحديث", env);
+  await handleCommand("USD 154 154.5", env, sami);
   let res = await worker.fetch(new Request("https://w/rates", { headers: { Origin: "https://shakhashero.sy" } }), env);
   assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://shakhashero.sy");
   const body = await res.json();
-  assert.equal(body.unit, "new");
-  assert.equal(body.rates.length, 3);
+  assert.equal(body.rates[0].name, "دولار أمريكي");
 
   res = await worker.fetch(new Request("https://w/rates", { headers: { Origin: "https://evil.example" } }), env);
   assert.equal(res.headers.get("Access-Control-Allow-Origin"), null);
-});
-
-test("scheduled refresh writes the snapshot", async () => {
-  const env = makeEnv();
-  const waits = [];
-  await worker.scheduled({ scheduledTime: Date.parse("2026-11-28T08:00:00Z") }, env, { waitUntil: (p) => waits.push(p) });
-  await Promise.all(waits);
-  assert.equal(JSON.parse(await env.RATES.get("auto")).rates.USD.sell, 154.5);
+  assert.equal((await worker.fetch(new Request("https://w/other"), env)).status, 404);
 });
