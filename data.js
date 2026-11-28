@@ -31,14 +31,12 @@ window.SHK = {
     { name: "شخاشيرو للحوالات", latin: "SHAKHASHERO TRANSFER", logo: "assets/img/mark-transfer.png",
       line: "وجود أقرب، خدمة أسرع.", whatsapp: "963951333311" },
     { name: "شخاشيرو للصرافة", latin: "SHAKHASHERO EXCHANGE", logo: "assets/img/mark-exchange.png",
-      line: "صرافة العملات في فروعنا وفق نشرة مصرف سورية المركزي.", whatsapp: "963951333300" },
-    { name: "ياسمين باي", latin: "YASMEN PAY", logo: "assets/img/mark-yasmen.png",
-      line: "", whatsapp: "" }
+      line: "صرافة العملات في فروعنا وفق نشرة مصرف سورية المركزي.", whatsapp: "963951333300" }
   ],
 
   regulators: [
     { name: "مصرف سورية المركزي", url: "https://cb.gov.sy" },
-    { name: "هيئة مكافحة غسل الأموال وتمويل الإرهاب", url: "" }
+    { name: "هيئة مكافحة غسل الأموال وتمويل الإرهاب", url: "https://cmlc.gov.sy" }
   ],
 
   contact: {
@@ -50,7 +48,7 @@ window.SHK = {
     email: "info@shakhashero.sy",
     jobsEmail: "info@shakhashero.sy",
     securityEmail: "it@shakhashero.sy",    // مسؤول أمن وحماية المعلومات (من سياسة الخصوصية)
-    hours: "",                             // أوقات الدوام: تُضاف بعد التأكيد
+    hours: "من 9:00 صباحاً حتى 6:00 مساءً في جميع الفروع داخل سوريا",
     license: "",
     social: {
       facebook: "https://www.facebook.com/share/12KQXK61a4C/",
